@@ -1,0 +1,34 @@
+# The kind of these settings and the version of their keys
+planitGeoIoWriterSettings: 1
+# --- standard ---
+# The country written for, by its full English name, such as Australia, whose projected coordinate reference system is
+# written in when destinationCrs is not given
+country: Australia
+# The coordinate reference system to write in, by its code, such as EPSG:28356; when not given, that of the country,
+# else that of the data read
+destinationCrs: EPSG:28356
+# The folder to write to, relative to this settings file
+outputDirectory: out
+# The format of the files written
+# Values: SHAPE, GEOPACKAGE
+format: SHAPE
+serviceNetwork:
+  # The settings of writing the service network
+  # --- standard ---
+  # Write the service leg segments
+  persistServiceLegSegments: false
+  # Write the service legs
+  persistServiceLegs: false
+  # Write the service nodes
+  persistServiceNodes: false
+  # --- uncommon ---
+  # The name of the file of the service leg segments, without its extension
+  serviceLegSegmentsFileName: service_legsegments
+  # The name of the file of the service legs, without its extension
+  serviceLegsFileName: service_legs
+  # The name of the file of the service nodes, without its extension
+  serviceNodesFileName: service_nodes
+  # --- rare ---
+  # The start of the names of each layer's files, followed by the layer's id and the file name, such as
+  # layer_1_planit_links
+  layerPrefix: services

@@ -1,9 +1,18 @@
 package org.goplanit.geoio.converter.network;
 
 import org.goplanit.converter.ConverterWriterSettings;
-import org.goplanit.geoio.util.GeoIoWriterSettings;
+import org.goplanit.geoio.util.GeoIoLayeredWriterSettings;
+import org.goplanit.geoio.util.GeoIoWriterSettingsSchema;
+import org.goplanit.utils.exceptions.ProblemsRunTimeException;
 import org.goplanit.utils.misc.LoggingUtils;
+import org.goplanit.utils.settings.SettingsSource;
+import org.goplanit.utils.settings.SettingsYamlLoader;
+import org.goplanit.utils.settings.annotations.SettingsKeyLevel;
+import org.goplanit.utils.settings.annotations.SettingsRead;
+import org.goplanit.utils.settings.annotations.SettingsWrite;
+import org.goplanit.utils.settings.annotations.SettingsSection;
 
+import java.util.List;
 import java.util.logging.Logger;
 
 /**
@@ -12,7 +21,9 @@ import java.util.logging.Logger;
  * @author markr
  *
  */
-public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implements ConverterWriterSettings {
+@SettingsSection(key = "network", level = SettingsKeyLevel.STANDARD,
+    description = "The settings of writing the network")
+public class GeometryNetworkWriterSettings extends GeoIoLayeredWriterSettings implements ConverterWriterSettings {
 
   /** logger to use */
   private static final Logger LOGGER = Logger.getLogger(GeometryNetworkWriterSettings.class.getCanonicalName());
@@ -62,9 +73,6 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
   /** intersection movements file name to use */
   private String intersectionMovementsFileName = DEFAULT_INTERSECTION_MOVEMENTS_FILE_NAME;
 
-  /** each layer gets a prefix prepended to the file name,e.g., #layer_prefix_#id_#filename */
-  private String layerPrefix = DEFAULT_LAYER_PREFIX;
-
   /** default links file name to use (without extension)*/
   public static final String DEFAULT_LINKS_FILE_NAME = "planit_links";
 
@@ -83,36 +91,54 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
   /** default intersection movements file name to use (without extension) */
   public static final String DEFAULT_INTERSECTION_MOVEMENTS_FILE_NAME = "planit_intersection_movements";
 
-  /** default prefix each layer prepends to its file names */
-  public static final String DEFAULT_LAYER_PREFIX = "layer";
-
   /** default prefix of the conjugate network's file names */
   public static final String DEFAULT_CONJUGATE_PREFIX = "conjugate_";
 
   /** default persist links flag value */
-  public static boolean DEFAULT_PERSIST_LINKS = true;
+  public static final boolean DEFAULT_PERSIST_LINKS = true;
 
   /** default persist link segments flag value */
-  public static boolean DEFAULT_PERSIST_LINKSEGMENTS = true;
+  public static final boolean DEFAULT_PERSIST_LINKSEGMENTS = true;
 
   /** default persist conjugate network flag value */
-  public static boolean DEFAULT_PERSIST_CONJUGATE_NETWORK = false;
+  public static final boolean DEFAULT_PERSIST_CONJUGATE_NETWORK = false;
 
 
   /** default persist nodes flag value */
-  public static boolean DEFAULT_PERSIST_NODES = true;
+  public static final boolean DEFAULT_PERSIST_NODES = true;
 
   /** default persist intersection nodes flag value */
-  public static boolean DEFAULT_PERSIST_INTERSECTION_NODES = true;
+  public static final boolean DEFAULT_PERSIST_INTERSECTION_NODES = true;
 
   /** default persist intersection segments flag value */
-  public static boolean DEFAULT_PERSIST_INTERSECTION_SEGMENTS = true;
+  public static final boolean DEFAULT_PERSIST_INTERSECTION_SEGMENTS = true;
 
   /** default persist intersection movements flag value */
-  public static boolean DEFAULT_PERSIST_INTERSECTION_MOVEMENTS = true;
+  public static final boolean DEFAULT_PERSIST_INTERSECTION_MOVEMENTS = true;
 
   /** default flag value for the geometry of a movement running through the internal segments it passes */
-  public static boolean DEFAULT_INTERSECTION_MOVEMENT_GEOMETRY_THROUGH_INTERNAL_SEGMENTS = true;
+  public static final boolean DEFAULT_INTERSECTION_MOVEMENT_GEOMETRY_THROUGH_INTERNAL_SEGMENTS = true;
+
+  /**
+   * Network writer settings made from settings files, such as
+   * <pre>
+   * planitGeoIoWriterSettings: 1
+   * outputDirectory: out
+   * network:
+   *   persistNodes: false
+   * </pre>
+   * <p>
+   * The sources apply in order, a later one winning for a replacing key.
+   * </p>
+   *
+   * @param sources in the order they apply
+   * @return the settings
+   * @throws ProblemsRunTimeException holding every problem found in the sources
+   */
+  public static GeometryNetworkWriterSettings createFromYaml(List<SettingsSource> sources) {
+    return new SettingsYamlLoader(GeoIoWriterSettingsSchema.SCHEMA, sources)
+        .create(GeometryNetworkWriterSettings.class);
+  }
 
   /**
    * Default constructor
@@ -145,6 +171,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return links file name
    */
+  @SettingsRead(key = "linksFileName")
   public String getLinksFileName() {
     return linksFileName;
   }
@@ -154,6 +181,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param linksFileName to use
    */
+  @SettingsWrite(key = "linksFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the links, without its extension")
   public void setLinksFileName(String linksFileName) {
     this.linksFileName = linksFileName;
   }
@@ -163,6 +192,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return link segments file name
    */
+  @SettingsRead(key = "linkSegmentsFileName")
   public String getLinkSegmentsFileName() {
     return linkSegmentsFileName;
   }
@@ -172,6 +202,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param linkSegmentsFileName to use
    */
+  @SettingsWrite(key = "linkSegmentsFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the link segments, without its extension")
   public void setLinkSegmentsFileName(String linkSegmentsFileName) {
     this.linkSegmentsFileName = linkSegmentsFileName;
   }
@@ -181,6 +213,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return nodes file name
    */
+  @SettingsRead(key = "nodesFileName")
   public String getNodesFileName() {
     return nodesFileName;
   }
@@ -190,6 +223,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param nodesFileName to use
    */
+  @SettingsWrite(key = "nodesFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the nodes, without its extension")
   public void setNodesFileName(String nodesFileName) {
     this.nodesFileName = nodesFileName;
   }
@@ -199,6 +234,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return true when persisted, false otherwise
    */
+  @SettingsRead(key = "persistLinks")
   public boolean isPersistLinks() {
     return persistLinks;
   }
@@ -208,6 +244,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return true when persisted, false otherwise
    */
+  @SettingsRead(key = "persistLinkSegments")
   public boolean isPersistLinkSegments() {
     return persistLinkSegments;
   }
@@ -217,6 +254,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param persistLinks true to persist, false otherwise
    */
+  @SettingsWrite(key = "persistLinks", level = SettingsKeyLevel.STANDARD,
+      description = "Write the links")
   public void setPersistLinks(boolean persistLinks) {
     this.persistLinks = persistLinks;
   }
@@ -226,6 +265,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param persistLinkSegments true to persist, false otherwise
    */
+  @SettingsWrite(key = "persistLinkSegments", level = SettingsKeyLevel.STANDARD,
+      description = "Write the link segments")
   public void setPersistLinkSegments(boolean persistLinkSegments) {
     this.persistLinkSegments = persistLinkSegments;
   }
@@ -235,6 +276,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return true when persisted, false otherwise
    */
+  @SettingsRead(key = "persistNodes")
   public boolean isPersistNodes() {
     return persistNodes;
   }
@@ -244,6 +286,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param persistNodes true to persist, false otherwise
    */
+  @SettingsWrite(key = "persistNodes", level = SettingsKeyLevel.STANDARD,
+      description = "Write the nodes")
   public void setPersistNodes(boolean persistNodes) {
     this.persistNodes = persistNodes;
   }
@@ -254,6 +298,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return true when persisted, false otherwise
    */
+  @SettingsRead(key = "persistIntersectionNodes")
   public boolean isPersistIntersectionNodes() {
     return persistIntersectionNodes;
   }
@@ -263,6 +308,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param persistIntersectionNodes true to persist, false otherwise
    */
+  @SettingsWrite(key = "persistIntersectionNodes", level = SettingsKeyLevel.STANDARD,
+      description = "Write the intersection nodes")
   public void setPersistIntersectionNodes(boolean persistIntersectionNodes) {
     this.persistIntersectionNodes = persistIntersectionNodes;
   }
@@ -272,6 +319,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return true when persisted, false otherwise
    */
+  @SettingsRead(key = "persistIntersectionSegments")
   public boolean isPersistIntersectionSegments() {
     return persistIntersectionSegments;
   }
@@ -281,6 +329,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param persistIntersectionSegments true to persist, false otherwise
    */
+  @SettingsWrite(key = "persistIntersectionSegments", level = SettingsKeyLevel.STANDARD,
+      description = "Write the approach and internal link segments of the intersections")
   public void setPersistIntersectionSegments(boolean persistIntersectionSegments) {
     this.persistIntersectionSegments = persistIntersectionSegments;
   }
@@ -290,6 +340,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return true when persisted, false otherwise
    */
+  @SettingsRead(key = "persistIntersectionMovements")
   public boolean isPersistIntersectionMovements() {
     return persistIntersectionMovements;
   }
@@ -299,6 +350,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param persistIntersectionMovements true to persist, false otherwise
    */
+  @SettingsWrite(key = "persistIntersectionMovements", level = SettingsKeyLevel.STANDARD,
+      description = "Write the movements through the spatial intersections")
   public void setPersistIntersectionMovements(boolean persistIntersectionMovements) {
     this.persistIntersectionMovements = persistIntersectionMovements;
   }
@@ -309,6 +362,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return true when it runs through the internal segments, false otherwise
    */
+  @SettingsRead(key = "intersectionMovementGeometryThroughInternalSegments")
   public boolean isIntersectionMovementGeometryThroughInternalSegments() {
     return intersectionMovementGeometryThroughInternalSegments;
   }
@@ -320,6 +374,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    * @param intersectionMovementGeometryThroughInternalSegments true to run through them, false for only the from and to
    *                                                            segment
    */
+  @SettingsWrite(key = "intersectionMovementGeometryThroughInternalSegments", level = SettingsKeyLevel.UNCOMMON,
+      description = "Give each movement written the line through the internal link segments it passes")
   public void setIntersectionMovementGeometryThroughInternalSegments(
       boolean intersectionMovementGeometryThroughInternalSegments) {
     this.intersectionMovementGeometryThroughInternalSegments = intersectionMovementGeometryThroughInternalSegments;
@@ -330,6 +386,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return intersection nodes file name
    */
+  @SettingsRead(key = "intersectionNodesFileName")
   public String getIntersectionNodesFileName() {
     return intersectionNodesFileName;
   }
@@ -339,6 +396,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param intersectionNodesFileName to use
    */
+  @SettingsWrite(key = "intersectionNodesFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the intersection nodes, without its extension")
   public void setIntersectionNodesFileName(String intersectionNodesFileName) {
     this.intersectionNodesFileName = intersectionNodesFileName;
   }
@@ -348,6 +407,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return intersection segments file name
    */
+  @SettingsRead(key = "intersectionSegmentsFileName")
   public String getIntersectionSegmentsFileName() {
     return intersectionSegmentsFileName;
   }
@@ -357,6 +417,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param intersectionSegmentsFileName to use
    */
+  @SettingsWrite(key = "intersectionSegmentsFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the intersection link segments, without its extension")
   public void setIntersectionSegmentsFileName(String intersectionSegmentsFileName) {
     this.intersectionSegmentsFileName = intersectionSegmentsFileName;
   }
@@ -366,6 +428,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return intersection movements file name
    */
+  @SettingsRead(key = "intersectionMovementsFileName")
   public String getIntersectionMovementsFileName() {
     return intersectionMovementsFileName;
   }
@@ -375,6 +438,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param intersectionMovementsFileName to use
    */
+  @SettingsWrite(key = "intersectionMovementsFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the intersection movements, without its extension")
   public void setIntersectionMovementsFileName(String intersectionMovementsFileName) {
     this.intersectionMovementsFileName = intersectionMovementsFileName;
   }
@@ -395,31 +460,36 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
     LOGGER.info(LoggingUtils.settingsValue("Intersection movement geometry through internal segments",
         isIntersectionMovementGeometryThroughInternalSegments(), level));
     LOGGER.info(LoggingUtils.settingsValue("Persist conjugate network", isPersistConjugateNetwork(), level));
-  }  
+    LOGGER.info(LoggingUtils.settingsValue("Nodes file name", getNodesFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Links file name", getLinksFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Link segments file name", getLinkSegmentsFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Intersection nodes file name", getIntersectionNodesFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue(
+        "Intersection segments file name", getIntersectionSegmentsFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue(
+        "Intersection movements file name", getIntersectionMovementsFileName(), level));
+  }
 
   /**
    * Reset content
    */
   public void reset() {
     super.reset();
-  }
-
-  /**
-   * The prefix each layer prepends to its file names, as in prefix_layer id_file name
-   *
-   * @return layer prefix
-   */
-  public String getLayerPrefix() {
-    return layerPrefix;
-  }
-
-  /**
-   * Set the prefix each layer prepends to its file names
-   *
-   * @param layerPrefix to use
-   */
-  public void setLayerPrefix(String layerPrefix) {
-    this.layerPrefix = layerPrefix;
+    this.persistConjugate = DEFAULT_PERSIST_CONJUGATE_NETWORK;
+    this.linksFileName = DEFAULT_LINKS_FILE_NAME;
+    this.linkSegmentsFileName = DEFAULT_LINKSEGMENTS_FILE_NAME;
+    this.nodesFileName = DEFAULT_NODES_FILE_NAME;
+    this.persistLinks = DEFAULT_PERSIST_LINKS;
+    this.persistLinkSegments = DEFAULT_PERSIST_LINKSEGMENTS;
+    this.persistNodes = DEFAULT_PERSIST_NODES;
+    this.persistIntersectionNodes = DEFAULT_PERSIST_INTERSECTION_NODES;
+    this.persistIntersectionSegments = DEFAULT_PERSIST_INTERSECTION_SEGMENTS;
+    this.persistIntersectionMovements = DEFAULT_PERSIST_INTERSECTION_MOVEMENTS;
+    this.intersectionMovementGeometryThroughInternalSegments =
+        DEFAULT_INTERSECTION_MOVEMENT_GEOMETRY_THROUGH_INTERNAL_SEGMENTS;
+    this.intersectionNodesFileName = DEFAULT_INTERSECTION_NODES_FILE_NAME;
+    this.intersectionSegmentsFileName = DEFAULT_INTERSECTION_SEGMENTS_FILE_NAME;
+    this.intersectionMovementsFileName = DEFAULT_INTERSECTION_MOVEMENTS_FILE_NAME;
   }
 
   /**
@@ -428,6 +498,8 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @param flag to indicate choice made
    */
+  @SettingsWrite(key = "persistConjugateNetwork", level = SettingsKeyLevel.UNCOMMON,
+      description = "Also write the conjugate network, the names of its files starting with conjugate_")
   public void setPersistConjugateNetwork(boolean flag) {
     this.persistConjugate = flag;
   }
@@ -437,6 +509,7 @@ public class GeometryNetworkWriterSettings extends GeoIoWriterSettings implement
    *
    * @return flag
    */
+  @SettingsRead(key = "persistConjugateNetwork")
   public boolean isPersistConjugateNetwork() {
     return persistConjugate;
   }

@@ -1,0 +1,34 @@
+# The kind of these settings and the version of their keys
+planitGeoIoWriterSettings: 1
+# --- standard ---
+# The country written for, by its full English name, such as Australia, whose projected coordinate reference system is
+# written in when destinationCrs is not given
+country: Australia
+# The coordinate reference system to write in, by its code, such as EPSG:28356; when not given, that of the country,
+# else that of the data read
+destinationCrs: EPSG:28356
+# The folder to write to, relative to this settings file
+outputDirectory: out
+# The format of the files written
+# Values: SHAPE, GEOPACKAGE
+format: SHAPE
+routedServices:
+  # The settings of writing the routed services
+  # --- standard ---
+  # Write the routed services
+  persistServices: false
+  # Write the frequency based trips
+  persistTripsFrequency: false
+  # Write the schedule based trips
+  persistTripsSchedule: false
+  # --- uncommon ---
+  # The name of the file of the routed services, without its extension
+  servicesFileName: service
+  # The name of the file of the frequency based trips, without its extension
+  tripsFrequencyFileName: trip_frequency
+  # The name of the file of the schedule based trips, without its extension
+  tripsScheduleFileName: trip_schedule
+  # --- rare ---
+  # The start of the names of each layer's files, followed by the layer's id and the file name, such as
+  # layer_1_planit_links
+  layerPrefix: routes

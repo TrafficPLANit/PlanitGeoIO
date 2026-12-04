@@ -115,11 +115,11 @@ public final class NetworkOutputAssertionUtils {
       long approachCount = layer.getIntersections().stream().mapToLong(i -> i.getApproachSegments().size()).sum();
       long internalCount = layer.getIntersections().stream()
           .mapToLong(i -> IntersectionUtils.getInternalSegmentsOf(i).size()).sum();
-      var segmentRows = GeoIoOutputReaderUtils.readFeatures(
+      var segmentRows = GeoIoReaderUtils.readFeatures(
           outputPath, layerFilePrefix + GeometryNetworkWriterSettings.DEFAULT_INTERSECTION_SEGMENTS_FILE_NAME, format);
       assertCount(approachCount + internalCount, segmentRows.size(), "intersection segment rows");
       assertCount(approachCount,
-          segmentRows.stream().filter(f -> GeoIoOutputReaderUtils.getBooleanAttribute(f, "approach")).count(),
+          segmentRows.stream().filter(f -> GeoIoReaderUtils.getBooleanAttribute(f, "approach")).count(),
           "approach rows");
     }
   }
@@ -134,6 +134,6 @@ public final class NetworkOutputAssertionUtils {
    */
   public static void assertRowCount(long expected, Path outputPath, String tableName, GeoIoFormat format) {
     assertCount(expected,
-        GeoIoOutputReaderUtils.readFeatures(outputPath, tableName, format).size(), "rows in " + tableName);
+        GeoIoReaderUtils.readFeatures(outputPath, tableName, format).size(), "rows in " + tableName);
   }
 }

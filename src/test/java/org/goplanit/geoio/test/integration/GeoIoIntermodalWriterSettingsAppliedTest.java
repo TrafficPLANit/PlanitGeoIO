@@ -4,9 +4,10 @@ import org.apache.commons.io.FileUtils;
 import org.goplanit.converter.intermodal.IntermodalConverterFactory;
 import org.goplanit.geoio.converter.intermodal.GeometryIntermodalWriter;
 import org.goplanit.geoio.converter.intermodal.GeometryIntermodalWriterFactory;
+import org.goplanit.geoio.converter.intermodal.GeometryIntermodalWriterSettings;
 import org.goplanit.geoio.converter.service.GeometryRoutedServicesWriterSettings;
 import org.goplanit.geoio.converter.service.GeometryServiceNetworkWriterSettings;
-import org.goplanit.geoio.util.GeoIoOutputReaderUtils;
+import org.goplanit.geoio.util.GeoIoReaderUtils;
 import org.goplanit.geoio.test.util.NetworkTestUtils;
 import org.goplanit.geoio.util.GeoIoFormat;
 import org.goplanit.io.converter.intermodal.PlanitIntermodalReaderFactory;
@@ -16,14 +17,18 @@ import org.goplanit.utils.geo.PlanitJtsCrsUtils;
 import org.goplanit.utils.id.IdGenerator;
 import org.goplanit.utils.id.IdGroupingToken;
 import org.goplanit.utils.locale.CountryNames;
+import org.goplanit.utils.settings.SettingsSource;
 import org.goplanit.zoning.Zoning;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -59,10 +64,7 @@ public class GeoIoIntermodalWriterSettingsAppliedTest {
   private static GeometryIntermodalWriter createCartesianShapefileWriter(Path outputPath) throws IOException {
     FileUtils.deleteDirectory(outputPath.toFile());
     var writer = GeometryIntermodalWriterFactory.create(outputPath.toString(), CountryNames.GLOBAL);
-    writer.getSettings().getNetworkSettings().setFormat(GeoIoFormat.SHAPE);
-    writer.getSettings().getZoningSettings().setFormat(GeoIoFormat.SHAPE);
-    writer.getSettings().getServiceNetworkSettings().setFormat(GeoIoFormat.SHAPE);
-    writer.getSettings().getRoutedServicesSettings().setFormat(GeoIoFormat.SHAPE);
+    writer.getSettings().setFormat(GeoIoFormat.SHAPE);
     writer.getSettings().setDestinationCoordinateReferenceSystem(PlanitJtsCrsUtils.CARTESIANCRS);
     return writer;
   }
@@ -76,7 +78,7 @@ public class GeoIoIntermodalWriterSettingsAppliedTest {
    * @return true when written, false otherwise
    */
   private static boolean hasFile(Path outputPath, String tableName, GeoIoFormat format) {
-    return GeoIoOutputReaderUtils.createTablePath(outputPath, tableName, format).toFile().exists();
+    return GeoIoReaderUtils.createTablePath(outputPath, tableName, format).toFile().exists();
   }
 
   /**
@@ -130,6 +132,10 @@ public class GeoIoIntermodalWriterSettingsAppliedTest {
     Logging.closeLogger(LOGGER);
     IdGenerator.reset();
   }
+
+  /** folder for the settings files */
+  @TempDir
+  public Path tempDir;
 
   /** The format and the intersection flag set on the network settings of the intermodal writer are applied */
   @Test
@@ -190,5 +196,34 @@ public class GeoIoIntermodalWriterSettingsAppliedTest {
     /* the dot keeps the service network's planit_service_legs and similar from matching */
     assertFalse(hasFileNameContaining(outputPath,
         GeometryRoutedServicesWriterSettings.DEFAULT_SERVICES_FILE_NAME + "."));
+  }
+
+  /**
+   * An intermodal writer made from settings files writes the layers its files ask for, in the format they give, and
+   * leaves out the layers they switch off: the network written as when the settings are set in code
+   */
+  @Test
+  public void settingsFromFilesAreApplied() throws IOException {
+    var outputPath = OUTPUT_PATH.resolve("settings_from_files").toAbsolutePath();
+    FileUtils.deleteDirectory(outputPath.toFile());
+    var header = "planitGeoIoWriterSettings: 1\n";
+    Files.writeString(tempDir.resolve("output.yaml"), header + "outputDirectory: " +
+        outputPath.toString().replace('\\', '/') + "\nformat: SHAPE\n");
+    Files.writeString(tempDir.resolve("network.yaml"), header + "network:\n  persistIntersectionNodes: false\n");
+    Files.writeString(tempDir.resolve("zoning.yaml"), header + "zoning:\n  persistVirtualNetwork: false\n");
+    var file = Files.writeString(tempDir.resolve("geoio.yaml"),
+        header + "intermodal:\n  network: [output.yaml, network.yaml]\n  zoning: [output.yaml, zoning.yaml]\n");
+    var writer = GeometryIntermodalWriterFactory.create(
+        GeometryIntermodalWriterSettings.createFromYaml(List.of(SettingsSource.ofFile(file))));
+
+    var network = NetworkTestUtils.readThreeIntersectionsNetwork();
+    var emptyZoning = new Zoning(IdGroupingToken.collectGlobalToken(), network.getNetworkGroupingTokenId());
+    emptyZoning.setCoordinateReferenceSystem(network.getCoordinateReferenceSystem());
+    writer.write(network, emptyZoning);
+
+    assertTrue(hasFile(outputPath, "layer_0_planit_nodes", GeoIoFormat.SHAPE));
+    assertTrue(hasFile(outputPath, "layer_0_planit_intersection_segments", GeoIoFormat.SHAPE));
+    assertFalse(hasFile(outputPath, "layer_0_planit_intersection_nodes", GeoIoFormat.SHAPE));
+    assertFalse(hasAnyGeoPackage(outputPath));
   }
 }

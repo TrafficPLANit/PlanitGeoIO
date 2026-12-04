@@ -183,7 +183,7 @@ public abstract class GeometryIoWriter<T> extends CrsWriterImpl<T> implements Au
    * @return dataStore to use
    */
   protected DataStore findDataStore(Path fullOutputPath){
-    return GeoIODataStoreManager.findOrCreateDataStore(getSettings().getFormat(), fullOutputPath);
+    return GeoIODataStoreManager.findOrCreateDataStoreToWrite(getSettings().getFormat(), fullOutputPath);
   }
 
   /** Constructor

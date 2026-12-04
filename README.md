@@ -32,6 +32,54 @@ Each output is one file per table, a GeoPackage (`.gpkg`, the default) or a shap
 
 The intermodal writer (`GeometryIntermodalWriter`) writes the network, zoning and, optionally, service network and routed services outputs together.
 
+## Settings files
+
+The GeoIO readers' and writers' settings can be made from YAML settings files.
+How the files, their keys and the annotations behind them work is explained in the
+[PLANitUtils technical readme](https://github.com/TrafficPLANit/PLANitUtils/blob/develop/technical_readme.md).
+
+A minimal file:
+
+```yaml
+planitGeoIoWriterSettings: 1
+country: Australia
+outputDirectory: geometry
+network:
+  persistIntersectionNodes: false
+```
+
+made into settings and used with
+
+```java
+// country: whose coordinate reference system the files are written in when no destinationCrs is given
+var settings = GeometryNetworkWriterSettings.createFromYaml(
+    List.of(SettingsSource.ofFile(Path.of("geoio_writer.yaml"))));
+var writer = GeometryNetworkWriterFactory.create(settings);
+```
+
+A relative path in a file is read against the folder of that file. The list can hold several files, applied in
+order, so a later file changes what an earlier one set.
+
+Every key with its description and default, a starting point for a file of your own, is written by
+
+```java
+new GeometryNetworkWriterSettings().writeToYamlFile(Path.of("geoio_network_writer.yaml"),
+    SettingsFileContentType.ALL_KEYS, true, true);
+```
+
+with any of these settings classes:
+
+| Reads or writes | Settings class | Header |
+|---|---|---|
+| reads a zoning | `GeometryZoningReaderSettings` | `planitGeoIoReaderSettings` |
+| writes a network | `GeometryNetworkWriterSettings` | `planitGeoIoWriterSettings` |
+| writes a zoning | `GeometryZoningWriterSettings` | `planitGeoIoWriterSettings` |
+| writes a service network | `GeometryServiceNetworkWriterSettings` | `planitGeoIoWriterSettings` |
+| writes routed services | `GeometryRoutedServicesWriterSettings` | `planitGeoIoWriterSettings` |
+| writes all four | `GeometryIntermodalWriterSettings` | `planitGeoIoWriterSettings` |
+
+Keys without a default, such as `inputSource`, are written commented out, to fill in.
+
 ## Development
 
 ### Maven parent

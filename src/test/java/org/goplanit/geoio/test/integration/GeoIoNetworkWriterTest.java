@@ -1,6 +1,6 @@
 package org.goplanit.geoio.test.integration;
 
-import org.goplanit.geoio.util.GeoIoOutputReaderUtils;
+import org.goplanit.geoio.util.GeoIoReaderUtils;
 import org.goplanit.geoio.test.util.NetworkTestUtils;
 import org.goplanit.geoio.util.GeoIoFormat;
 import org.goplanit.io.converter.network.PlanitNetworkReaderFactory;
@@ -119,6 +119,6 @@ public class GeoIoNetworkWriterTest {
 
     assertRowCount(8, outputPath, "layer_0_planit_links", format);
     assertFalse(
-        GeoIoOutputReaderUtils.createTablePath(outputPath, "layer_0_planit_linksegments", format).toFile().exists());
+        GeoIoReaderUtils.createTablePath(outputPath, "layer_0_planit_linksegments", format).toFile().exists());
   }
 }

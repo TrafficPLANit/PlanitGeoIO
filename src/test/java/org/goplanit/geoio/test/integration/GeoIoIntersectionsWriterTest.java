@@ -1,7 +1,7 @@
 package org.goplanit.geoio.test.integration;
 
 import org.goplanit.geoio.converter.network.GeometryNetworkWriter;
-import org.goplanit.geoio.util.GeoIoOutputReaderUtils;
+import org.goplanit.geoio.util.GeoIoReaderUtils;
 import org.goplanit.geoio.test.util.NetworkTestUtils;
 import org.goplanit.geoio.util.GeoIoFormat;
 import org.goplanit.io.converter.network.PlanitNetworkReaderFactory;
@@ -75,20 +75,20 @@ public class GeoIoIntersectionsWriterTest {
   private static void writeAndReadBackIntersections(GeoIoFormat format) {
     var outputPath = writeThreeIntersectionsNetwork(format, "default", writer -> {});
 
-    var intersections = GeoIoOutputReaderUtils.readFeatures(outputPath, INTERSECTION_NODES_TABLE, format);
+    var intersections = GeoIoReaderUtils.readFeatures(outputPath, INTERSECTION_NODES_TABLE, format);
     assertEquals(3, intersections.size());
     assertTrue(intersections.stream().allMatch(f -> f.getDefaultGeometry() instanceof MultiPoint));
     var i3 = intersections.stream().filter(f -> "i3".equals(f.getAttribute("isect_id"))).findFirst().orElseThrow();
     assertEquals("5,6", i3.getAttribute("node_ids"));
     assertEquals("10,11", i3.getAttribute("intrnl_ids"));
-    assertTrue(GeoIoOutputReaderUtils.getBooleanAttribute(i3, "junction"));
-    assertFalse(GeoIoOutputReaderUtils.getBooleanAttribute(i3, "crossing"));
+    assertTrue(GeoIoReaderUtils.getBooleanAttribute(i3, "junction"));
+    assertFalse(GeoIoReaderUtils.getBooleanAttribute(i3, "crossing"));
     assertEquals(2, ((MultiPoint) i3.getDefaultGeometry()).getNumGeometries());
 
-    var segments = GeoIoOutputReaderUtils.readFeatures(outputPath, INTERSECTION_SEGMENTS_TABLE, format);
+    var segments = GeoIoReaderUtils.readFeatures(outputPath, INTERSECTION_SEGMENTS_TABLE, format);
     assertEquals(11, segments.size());
-    assertEquals(9, segments.stream().filter(f -> GeoIoOutputReaderUtils.getBooleanAttribute(f, "approach")).count());
-    assertEquals(2, segments.stream().filter(f -> !GeoIoOutputReaderUtils.getBooleanAttribute(f, "approach")).count());
+    assertEquals(9, segments.stream().filter(f -> GeoIoReaderUtils.getBooleanAttribute(f, "approach")).count());
+    assertEquals(2, segments.stream().filter(f -> !GeoIoReaderUtils.getBooleanAttribute(f, "approach")).count());
     /* a shapefile holds line strings as multi line strings */
     assertTrue(segments.stream().allMatch(
         f -> f.getDefaultGeometry() instanceof LineString || f.getDefaultGeometry() instanceof MultiLineString));
@@ -96,11 +96,11 @@ public class GeoIoIntersectionsWriterTest {
     assertEquals("i1", approach0.getAttribute("isect_id"));
     assertEquals("5", approach0.getAttribute("banned_to"));
     var approach8 = segments.stream().filter(f -> "8".equals(f.getAttribute("seg_id"))).findFirst().orElseThrow();
-    assertTrue(GeoIoOutputReaderUtils.getBooleanAttribute(approach8, "signal"));
+    assertTrue(GeoIoReaderUtils.getBooleanAttribute(approach8, "signal"));
     assertEquals(0.44, ((Number) approach8.getAttribute("green")).doubleValue(), 1e-9);
     assertEquals(0.9, ((Number) approach8.getAttribute("sat_flow")).doubleValue(), 1e-9);
 
-    var movements = GeoIoOutputReaderUtils.readFeatures(outputPath, INTERSECTION_MOVEMENTS_TABLE, format);
+    var movements = GeoIoReaderUtils.readFeatures(outputPath, INTERSECTION_MOVEMENTS_TABLE, format);
     assertEquals(4, movements.size());
     assertTrue(movements.stream().allMatch(f -> f.getDefaultGeometry() instanceof MultiLineString));
     var m1 = movements.stream().filter(f -> "m1".equals(f.getAttribute("mvmt_id"))).findFirst().orElseThrow();
@@ -165,7 +165,7 @@ public class GeoIoIntersectionsWriterTest {
     });
     assertTrue(findIntersectionFileNames(outputPath).isEmpty());
     assertEquals(9,
-        GeoIoOutputReaderUtils.readFeatures(outputPath, "layer_0_planit_nodes", GeoIoFormat.GEOPACKAGE).size());
+        GeoIoReaderUtils.readFeatures(outputPath, "layer_0_planit_nodes", GeoIoFormat.GEOPACKAGE).size());
   }
 
   /** Each intersection flag controls only its own file */
@@ -200,7 +200,7 @@ public class GeoIoIntersectionsWriterTest {
     var format = GeoIoFormat.GEOPACKAGE;
     var outputPath = writeThreeIntersectionsNetwork(format, "movement_from_to_only",
         writer -> writer.getSettings().setIntersectionMovementGeometryThroughInternalSegments(false));
-    var movements = GeoIoOutputReaderUtils.readFeatures(outputPath, INTERSECTION_MOVEMENTS_TABLE, format);
+    var movements = GeoIoReaderUtils.readFeatures(outputPath, INTERSECTION_MOVEMENTS_TABLE, format);
     assertTrue(movements.stream().allMatch(f -> ((MultiLineString) f.getDefaultGeometry()).getNumGeometries() == 2));
   }
 

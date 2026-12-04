@@ -1,6 +1,6 @@
 package org.goplanit.geoio.test.util;
 
-import org.goplanit.geoio.util.GeoIoOutputReaderUtils;
+import org.goplanit.geoio.util.GeoIoReaderUtils;
 import org.goplanit.geoio.converter.network.GeometryNetworkWriterFactory;
 import org.goplanit.geoio.util.GeoIoFormat;
 import org.goplanit.logging.Logging;
@@ -20,11 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests that {@link GeoIoOutputReaderUtils} reads back what a GeoIO writer persisted, in each format
+ * Tests that {@link GeoIoReaderUtils} reads back what a GeoIO writer persisted, in each format
  *
  * @author markr
  */
-public class GeoIoOutputReaderUtilsTest {
+public class GeoIoReaderUtilsTest {
 
   /** the logger */
   private static Logger LOGGER = null;
@@ -45,12 +45,12 @@ public class GeoIoOutputReaderUtilsTest {
     writer.getSettings().setFormat(format);
     writer.write(network);
 
-    var nodeFeatures = GeoIoOutputReaderUtils.readFeatures(outputPath, "layer_0_planit_nodes", format);
+    var nodeFeatures = GeoIoReaderUtils.readFeatures(outputPath, "layer_0_planit_nodes", format);
     assertEquals(9, nodeFeatures.size());
     assertEquals(Set.of("0", "1", "2", "3", "4", "5", "6", "7", "8"),
         nodeFeatures.stream().map(f -> f.getAttribute("mapped_id").toString()).collect(Collectors.toSet()));
     assertTrue(nodeFeatures.stream().allMatch(f -> f.getDefaultGeometry() instanceof Point));
-    assertTrue(GeoIoOutputReaderUtils.createTablePath(outputPath, "layer_0_planit_nodes", format).toFile().exists());
+    assertTrue(GeoIoReaderUtils.createTablePath(outputPath, "layer_0_planit_nodes", format).toFile().exists());
   }
 
   /**
@@ -59,7 +59,7 @@ public class GeoIoOutputReaderUtilsTest {
   @BeforeAll
   public static void setUp() throws Exception {
     if (LOGGER == null) {
-      LOGGER = Logging.createLogger(GeoIoOutputReaderUtilsTest.class);
+      LOGGER = Logging.createLogger(GeoIoReaderUtilsTest.class);
     }
   }
 

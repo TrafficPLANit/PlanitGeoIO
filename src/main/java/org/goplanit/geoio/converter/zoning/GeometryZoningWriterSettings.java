@@ -2,8 +2,17 @@ package org.goplanit.geoio.converter.zoning;
 
 import org.goplanit.converter.ConverterWriterSettings;
 import org.goplanit.geoio.util.GeoIoWriterSettings;
+import org.goplanit.geoio.util.GeoIoWriterSettingsSchema;
+import org.goplanit.utils.exceptions.ProblemsRunTimeException;
 import org.goplanit.utils.misc.LoggingUtils;
+import org.goplanit.utils.settings.SettingsSource;
+import org.goplanit.utils.settings.SettingsYamlLoader;
+import org.goplanit.utils.settings.annotations.SettingsKeyLevel;
+import org.goplanit.utils.settings.annotations.SettingsRead;
+import org.goplanit.utils.settings.annotations.SettingsWrite;
+import org.goplanit.utils.settings.annotations.SettingsSection;
 
+import java.util.List;
 import java.util.logging.Logger;
 
 /**
@@ -12,6 +21,7 @@ import java.util.logging.Logger;
  * @author markr
  *
  */
+@SettingsSection(key = "zoning", level = SettingsKeyLevel.STANDARD, description = "The settings of writing the zoning")
 public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements ConverterWriterSettings {
 
   /** logger to use */
@@ -69,19 +79,39 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
   public static final String DEFAULT_CONNECTOID_SEGMENTS_FILE_NAME = "planit_connectoid_segments";
 
   /** default persist OD zones flag value */
-  public static boolean DEFAULT_PERSIST_OD_ZONES = true;
+  public static final boolean DEFAULT_PERSIST_OD_ZONES = true;
 
   /** default persist OD connectoids flag value */
-  public static boolean DEFAULT_PERSIST_OD_CONNECTOIDS = true;
+  public static final boolean DEFAULT_PERSIST_OD_CONNECTOIDS = true;
 
   /** default persist transfer zones flag value */
-  public static boolean DEFAULT_PERSIST_TRANSFER_ZONES = true;
+  public static final boolean DEFAULT_PERSIST_TRANSFER_ZONES = true;
 
   /** default persist transfer connectoids flag value */
-  public static boolean DEFAULT_PERSIST_TRANSFER_CONNECTOIDS = true;
+  public static final boolean DEFAULT_PERSIST_TRANSFER_CONNECTOIDS = true;
 
   /** default persist virtual network flag value */
-  public static boolean DEFAULT_PERSIST_VIRTUAL_NETWORK = true;
+  public static final boolean DEFAULT_PERSIST_VIRTUAL_NETWORK = true;
+
+  /**
+   * Zoning writer settings made from settings files, such as
+   * <pre>
+   * planitGeoIoWriterSettings: 1
+   * outputDirectory: out
+   * zoning:
+   *   persistVirtualNetwork: false
+   * </pre>
+   * <p>
+   * The sources apply in order, a later one winning for a replacing key.
+   * </p>
+   *
+   * @param sources in the order they apply
+   * @return the settings
+   * @throws ProblemsRunTimeException holding every problem found in the sources
+   */
+  public static GeometryZoningWriterSettings createFromYaml(List<SettingsSource> sources) {
+    return new SettingsYamlLoader(GeoIoWriterSettingsSchema.SCHEMA, sources).create(GeometryZoningWriterSettings.class);
+  }
 
   /**
    * Default constructor
@@ -121,6 +151,12 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
     LOGGER.info(LoggingUtils.settingsValue("Persist transfer zones", isPersistTransferZones(), level));
     LOGGER.info(LoggingUtils.settingsValue("Persist transfer connectoids", isPersistTransferConnectoids(), level));
     LOGGER.info(LoggingUtils.settingsValue("Persist virtual network", isPersistVirtualNetwork(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Od zones file name", getOdZonesFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Od connectoids file name", getOdConnectoidsFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Transfer zones file name", getTransferZonesFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Transfer connectoids file name", getTransferConnectoidsFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Connectoid edges file name", getConnectoidEdgesFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Connectoid segments file name", getConnectoidSegmentsFileName(), level));
   }
 
   /**
@@ -128,12 +164,24 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    */
   public void reset() {
     super.reset();
+    this.odZonesFileName = DEFAULT_OD_ZONES_FILE_NAME;
+    this.odConnectoidsFileName = DEFAULT_OD_CONNECTOIDS_FILE_NAME;
+    this.transferZonesFileName = DEFAULT_TRANSFER_ZONES_FILE_NAME;
+    this.transferConnectoidsFileName = DEFAULT_TRANSFER_CONNECTOIDS_FILE_NAME;
+    this.connectoidEdgesFileName = DEFAULT_CONNECTOID_EDGES_FILE_NAME;
+    this.connectoidSegmentsFileName = DEFAULT_CONNECTOID_SEGMENTS_FILE_NAME;
+    this.persistOdZones = DEFAULT_PERSIST_OD_ZONES;
+    this.persistOdConnectoids = DEFAULT_PERSIST_OD_CONNECTOIDS;
+    this.persistTransferZones = DEFAULT_PERSIST_TRANSFER_ZONES;
+    this.persistTransferConnectoids = DEFAULT_PERSIST_TRANSFER_CONNECTOIDS;
+    this.persistVirtualNetwork = DEFAULT_PERSIST_VIRTUAL_NETWORK;
   }
 
   /** flag indicating whether to persist od zones or not
    *
    * @return  true when persisting od zones, false otherwise
    */
+  @SettingsRead(key = "persistOdZones")
   public boolean isPersistOdZones() {
     return persistOdZones;
   }
@@ -143,6 +191,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param persistOdZones flag to set
    */
+  @SettingsWrite(key = "persistOdZones", level = SettingsKeyLevel.STANDARD,
+      description = "Write the origin-destination zones")
   public void setPersistOdZones(boolean persistOdZones) {
     this.persistOdZones = persistOdZones;
   }
@@ -151,6 +201,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @return  true when persisting transfer zones, false otherwise
    * */
+  @SettingsRead(key = "persistTransferZones")
   public boolean isPersistTransferZones() {
     return persistTransferZones;
   }
@@ -160,6 +211,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param persistTransferZones flag to set
    */
+  @SettingsWrite(key = "persistTransferZones", level = SettingsKeyLevel.STANDARD,
+      description = "Write the transfer zones")
   public void setPersistTransferZones(boolean persistTransferZones) {
     this.persistTransferZones = persistTransferZones;
   }
@@ -167,6 +220,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
   /** File name to use (without extension or geometry type suffix)
    *
    * @return file name chosen */
+  @SettingsRead(key = "odZonesFileName")
   public String getOdZonesFileName() {
     return odZonesFileName;
   }
@@ -176,6 +230,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param fileName file name to use
    */
+  @SettingsWrite(key = "odZonesFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the origin-destination zones, without its extension or geometry type")
   public void setOdZonesFileName(String fileName) {
     this.odZonesFileName = fileName;
   }
@@ -184,6 +240,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @return  the transfer zone file name used
    * */
+  @SettingsRead(key = "transferZonesFileName")
   public String getTransferZonesFileName() {
     return transferZonesFileName;
   }
@@ -193,6 +250,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param fileName file name to use
    */
+  @SettingsWrite(key = "transferZonesFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the transfer zones, without its extension or geometry type")
   public void setTransferZonesFileName(String fileName) {
     this.transferZonesFileName = fileName;
   }
@@ -203,6 +262,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @return flag
    */
+  @SettingsRead(key = "persistVirtualNetwork")
   public boolean isPersistVirtualNetwork() {
     return persistVirtualNetwork;
   }
@@ -213,6 +273,9 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param flag to set
    */
+  @SettingsWrite(key = "persistVirtualNetwork", level = SettingsKeyLevel.STANDARD,
+      description = "Write the virtual network joining the zones to the physical network: the connectoid edges and "
+          + "connectoid segments")
   public void setPersistVirtualNetwork(boolean flag) {
     this.persistVirtualNetwork = flag;
   }
@@ -222,6 +285,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @return true when persisted, false otherwise
    */
+  @SettingsRead(key = "persistOdConnectoids")
   public boolean isPersistOdConnectoids() {
     return persistOdConnectoids;
   }
@@ -231,6 +295,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param persistOdConnectoids true to persist, false otherwise
    */
+  @SettingsWrite(key = "persistOdConnectoids", level = SettingsKeyLevel.STANDARD,
+      description = "Write the connectoids of the origin-destination zones")
   public void setPersistOdConnectoids(boolean persistOdConnectoids) {
     this.persistOdConnectoids = persistOdConnectoids;
   }
@@ -240,6 +306,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @return true when persisted, false otherwise
    */
+  @SettingsRead(key = "persistTransferConnectoids")
   public boolean isPersistTransferConnectoids() {
     return persistTransferConnectoids;
   }
@@ -249,6 +316,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param persistTransferConnectoids true to persist, false otherwise
    */
+  @SettingsWrite(key = "persistTransferConnectoids", level = SettingsKeyLevel.STANDARD,
+      description = "Write the connectoids of the transfer zones")
   public void setPersistTransferConnectoids(boolean persistTransferConnectoids) {
     this.persistTransferConnectoids = persistTransferConnectoids;
   }
@@ -256,6 +325,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
   /** File name to use (without extension or geometry type suffix)
    *
    * @return file name chosen */
+  @SettingsRead(key = "odConnectoidsFileName")
   public String getOdConnectoidsFileName() {
     return odConnectoidsFileName;
   }
@@ -265,6 +335,9 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param fileName file name to use
    */
+  @SettingsWrite(key = "odConnectoidsFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the origin-destination connectoids, without its extension or geometry "
+          + "type")
   public void setOdConnectoidsFileName(String fileName) {
     this.odConnectoidsFileName = fileName;
   }
@@ -272,6 +345,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
   /** File name to use (without extension or geometry type suffix)
    *
    * @return file name chosen */
+  @SettingsRead(key = "transferConnectoidsFileName")
   public String getTransferConnectoidsFileName() {
     return transferConnectoidsFileName;
   }
@@ -281,6 +355,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param fileName file name to use
    */
+  @SettingsWrite(key = "transferConnectoidsFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the transfer connectoids, without its extension or geometry type")
   public void setTransferConnectoidsFileName(String fileName) {
     this.transferConnectoidsFileName = fileName;
   }
@@ -288,6 +364,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
   /** File name to use (without extension or geometry type suffix)
    *
    * @return file name chosen */
+  @SettingsRead(key = "connectoidEdgesFileName")
   public String getConnectoidEdgesFileName() {
     return connectoidEdgesFileName;
   }
@@ -297,6 +374,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param fileName file name to use
    */
+  @SettingsWrite(key = "connectoidEdgesFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the connectoid edges, without its extension or geometry type")
   public void setConnectoidEdgesFileName(String fileName) {
     this.connectoidEdgesFileName = fileName;
   }
@@ -304,6 +383,7 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
   /** File name to use (without extension or geometry type suffix)
    *
    * @return file name chosen */
+  @SettingsRead(key = "connectoidSegmentsFileName")
   public String getConnectoidSegmentsFileName() {
     return connectoidSegmentsFileName;
   }
@@ -313,6 +393,8 @@ public class GeometryZoningWriterSettings extends GeoIoWriterSettings implements
    *
    * @param fileName file name to use
    */
+  @SettingsWrite(key = "connectoidSegmentsFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the connectoid segments, without its extension or geometry type")
   public void setConnectoidSegmentsFileName(String fileName) {
     this.connectoidSegmentsFileName = fileName;
   }

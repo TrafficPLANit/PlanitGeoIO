@@ -91,7 +91,7 @@ public class GeoIODataStoreManagerTest {
    * @return the data store of the output file
    */
   private static DataStore registerOnOneFile(GeoIoFormat format, String... typeNames) throws Exception {
-    var dataStore = GeoIODataStoreManager.findOrCreateDataStore(
+    var dataStore = GeoIODataStoreManager.findOrCreateDataStoreToWrite(
         format, OUTPUT_PATH.resolve("shared" + format.extension()));
     for (var typeName : typeNames) {
       GeoIODataStoreManager.registerFeatureOnDataStore(dataStore, featureType(typeName));

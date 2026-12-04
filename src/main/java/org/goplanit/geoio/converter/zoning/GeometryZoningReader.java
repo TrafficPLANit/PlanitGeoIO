@@ -4,12 +4,14 @@ import org.geotools.api.feature.simple.SimpleFeature;
 import org.geotools.api.feature.simple.SimpleFeatureType;
 import org.goplanit.converter.CrsReaderImpl;
 import org.goplanit.converter.zoning.ZoningReader;
+import org.goplanit.geoio.util.GeoIoFormat;
+import org.goplanit.geoio.util.GeoIoReaderUtils;
 import org.goplanit.network.MacroscopicNetwork;
 import org.goplanit.utils.exceptions.PlanItRunTimeException;
 import org.goplanit.utils.geo.PlanitJtsUtils;
 import org.goplanit.utils.geo.PlanitSimpleFeatureUtils;
-import org.goplanit.utils.geo.SimpleShapeFileParser;
 import org.goplanit.utils.id.IdMapperType;
+import org.goplanit.utils.misc.UrlUtils;
 import org.goplanit.utils.zoning.OdZone;
 import org.goplanit.utils.zoning.Zone;
 import org.goplanit.zoning.Zoning;
@@ -22,10 +24,15 @@ import java.util.List;
 import java.util.logging.Logger;
 
 /**
- * Parse a zoning from a shape file or geopackage, giving each zone its geometry and an id taken from an id field. The
+ * Parse a zoning from a shape file or GeoPackage, giving each zone its geometry and an id taken from an id field. The
  * id can relate activities to a location area.
- * TODO: currently supports shape files only, not geopackages, and parses only OD zones and their outer geometry
- *  (no points, nor centroids)
+ * <p>
+ * It exists so that zones drawn in GIS, such as travel zones or statistical areas, become PLANit OD zones that demands
+ * can be read onto. Each feature of the layer named, filtered as the settings say, becomes one OD zone, its id field
+ * giving the zone's XML or external id. For example, the layer {@code tz21_combined} of a travel zones shape file,
+ * with id field {@code tz21_code}, gives one zone per travel zone. A feature without an id makes no zone.
+ * </p>
+ * TODO: parses only OD zones and their outer geometry (no points, nor centroids)
  *
  * @author markr
  *
@@ -35,7 +42,7 @@ public class GeometryZoningReader extends CrsReaderImpl<Zoning> implements Zonin
   /** the logger */
   private static final Logger LOGGER = Logger.getLogger(GeometryZoningReader.class.getCanonicalName());
 
-  /** the settings the user can configure for parsing ActivitySim compatible zones */
+  /** the settings the user can configure for parsing the zones */
   private final GeometryZoningReaderSettings zoningReaderSettings;
 
   /** reference network to use */
@@ -62,19 +69,21 @@ public class GeometryZoningReader extends CrsReaderImpl<Zoning> implements Zonin
 
     int missingZoneIdFieldCounter = 0;
     for(var zoneFeature : zoneFeatures){
-      /* ZONE */
-      final OdZone zone = zoningToPopulate.getOdZones().getFactory().registerNew();
-
+      /* a zone feature without an id is ignored before any zone is made of it */
       String zoneSourceId =
           PlanitSimpleFeatureUtils.readAsNormalizedString(zoneFeature, getSettings().getZoneIdField());
-      if(zoneSourceId == null && missingZoneIdFieldCounter < 10){
-        LOGGER.severe("Found zone feature with missing zone Id field, ignored");
+      if(zoneSourceId == null){
+        if(missingZoneIdFieldCounter < 10){
+          LOGGER.severe("Found zone feature with missing zone Id field, ignored");
+        }else if(missingZoneIdFieldCounter == 10){
+          LOGGER.severe("Stopping logging on zone features with missing zone Id field, auto-ignoring all");
+        }
         ++missingZoneIdFieldCounter;
         continue;
-      }else if(missingZoneIdFieldCounter == 10){
-        LOGGER.severe("Stopping logging on zone features with missing zone Id field, auto-ignoring all");
       }
 
+      /* ZONE */
+      final OdZone zone = zoningToPopulate.getOdZones().getFactory().registerNew();
       zone.setIdsFromSourceId(zoneSourceId, zoneIdMapperType);
 
       if (zoneFeature.getDefaultGeometry() instanceof Geometry) {
@@ -106,8 +115,8 @@ public class GeometryZoningReader extends CrsReaderImpl<Zoning> implements Zonin
         zone.setGeometry(geometry);
 
       }else{
-        LOGGER.severe(String.format(
-            "Expect Zone (%s) to have a geometry, but found none, ignored", zone.getIdsAsString()));
+        LOGGER.warning(String.format(
+            "Expect Zone (%s) to have a geometry, but found none, created without geometry", zone.getIdsAsString()));
       }
 
       registerBySourceId(OdZone.getOdZoneIdClass(), zone);
@@ -121,21 +130,24 @@ public class GeometryZoningReader extends CrsReaderImpl<Zoning> implements Zonin
    */
   private void readOdZonesFromInput() {
 
-    // parse raw geometries -- for now this only supports shape file, but we should extend to geopackages to make it
-    // more widely appealing
-    var geometriesByLayer = SimpleShapeFileParser.parseShapeFileAsJtsGeometries(
-        getSettings().getInputSource(), getSettings().getGisFilter(), false);
+    // parse raw geometries of the layer, from a shape file or a GeoPackage
+    var localInputSource = UrlUtils.asLocalPathOrThrow(
+        getSettings().getInputSource(), "Zones are read from a local file only, not from %s");
+    var format = GeoIoFormat.findByExtensionOf(localInputSource);
+    PlanItRunTimeException.throwIfNull(format,
+        "Zones are read from a shape file or GeoPackage only, not from %s", localInputSource);
 
     final String layerName = getSettings().getZoneLayerName() ;
 
-    var gisLayerWithOdZones = geometriesByLayer.get(layerName).second();
-    if(gisLayerWithOdZones == null || gisLayerWithOdZones.isEmpty()){
+    var zoneFeatures =
+        GeoIoReaderUtils.readFeatures(format, localInputSource, layerName, getSettings().getGisFilter());
+    if(zoneFeatures == null || zoneFeatures.isEmpty()){
       LOGGER.warning(String.format("Given layer (%s) does not exist or is empty, abort", layerName));
       return;
     }
 
     // convert each to a zone based on settings
-    extractOdZonesFromGisLayer(geometriesByLayer.get(layerName).first(), gisLayerWithOdZones);
+    extractOdZonesFromGisLayer(zoneFeatures.get(0).getFeatureType(), zoneFeatures);
   }
 
   /**

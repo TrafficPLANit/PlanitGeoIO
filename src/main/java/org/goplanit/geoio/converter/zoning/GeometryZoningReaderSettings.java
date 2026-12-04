@@ -4,42 +4,54 @@ import org.geotools.api.filter.Filter;
 import org.geotools.api.filter.FilterFactory;
 import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
 import org.geotools.factory.CommonFactoryFinder;
-import org.goplanit.converter.ConverterReaderSettings;
-import org.goplanit.utils.id.IdMapperType;
+import org.goplanit.geoio.util.GeoIoReaderSettingsSchema;
+import org.goplanit.utils.exceptions.ProblemsRunTimeException;
 import org.goplanit.utils.misc.LoggingUtils;
+import org.goplanit.utils.settings.SettingsSource;
+import org.goplanit.utils.settings.SettingsYamlLoader;
+import org.goplanit.utils.settings.annotations.NoSettingsKey;
+import org.goplanit.utils.settings.annotations.SettingsKeyLevel;
+import org.goplanit.utils.settings.annotations.SettingsSection;
 
+import java.util.List;
 import java.util.logging.Logger;
 
 /**
- * ActivitySim zoning reader settings. Serves to provide a spatial representation for the zones
+ * Settings of the GeoIO zoning reader, which reads zones and their geometries from a shape file or GeoPackage
+ * <p>
+ * Every key sits on {@link GeometryZoningReaderYamlKeyedSettings}, so a settings file can set it; these settings add
+ * the filter of which zones to read, a GeoTools filter made in code, such as the zones whose code is below a limit,
+ * which a settings file cannot hold.
+ * </p>
  */
-public class GeometryZoningReaderSettings implements ConverterReaderSettings {
+@SettingsSection(key = "zoning", level = SettingsKeyLevel.STANDARD, description = "The settings of reading the zoning")
+public class GeometryZoningReaderSettings extends GeometryZoningReaderYamlKeyedSettings {
 
   /** logger to use */
   private static final Logger LOGGER = Logger.getLogger(GeometryZoningReaderSettings.class.getCanonicalName());
 
-  /** location of the zoning system GIS entity to parse that is expected to contain the geometries and zoning mapping
-   * to match the ActivitySim demand
+  /** the filter of which zones to read, null to read every zone */
+  private Filter gisFilter = null;
+
+  /**
+   * Zoning reader settings made from settings files, such as
+   * <pre>
+   * planitGeoIoReaderSettings: 1
+   * inputSource: sa2.shp
+   * zoning:
+   *   zoneIdField: SA2_CODE
+   * </pre>
+   * <p>
+   * The sources apply in order, a later one winning for a replacing key.
+   * </p>
+   *
+   * @param sources in the order they apply
+   * @return the settings
+   * @throws ProblemsRunTimeException holding every problem found in the sources
    */
-  protected String inputSource;
-
-  /** the source CRS to inform any required projection/transformation to match the destination CRS
-   * (if any) */
-  protected CoordinateReferenceSystem sourceCrs;
-
-  /** the name of the layer containing the zones */
-  protected String zoneLayerName = null;
-
-  /** the name of the field containing the id reflecting the zone id */
-  protected String zoneIdField = null;
-
-  /** gis filter to apply to the parsing of zones to make it mroe selective */
-  protected Filter gisFilter;
-
-  /** determines how we map ids, default is EXTERNAL, so we are guaranteed that we obtain internal ids that are
-   * contiguous and number based
-   */
-  protected IdMapperType idMapper = IdMapperType.EXTERNAL_ID;
+  public static GeometryZoningReaderSettings createFromYaml(List<SettingsSource> sources) {
+    return new SettingsYamlLoader(GeoIoReaderSettingsSchema.SCHEMA, sources).create(GeometryZoningReaderSettings.class);
+  }
 
   /**
    * Access to filter factory to construct filters on spatial zone parsing
@@ -50,12 +62,11 @@ public class GeometryZoningReaderSettings implements ConverterReaderSettings {
     return CommonFactoryFinder.getFilterFactory();
   }
 
-
   /** Default constructor
    *
    */
   public GeometryZoningReaderSettings(){
-    this(null, null);
+    super();
   }
 
   /**
@@ -65,86 +76,17 @@ public class GeometryZoningReaderSettings implements ConverterReaderSettings {
    * @param sourceCrs related to the zoning Uri content
    */
   public GeometryZoningReaderSettings(final String inputSource, final CoordinateReferenceSystem sourceCrs){
-    this.inputSource = inputSource;
-    this.sourceCrs = sourceCrs;
+    super();
+    setInputSource(inputSource);
+    setSourceCrs(sourceCrs);
   }
-
-  /**
-   * The location of the GIS source to parse, expected to hold the zone geometries and their ids
-   *
-   * @return input source
-   */
-  public String getInputSource() {
-    return inputSource;
-  }
-
-  /**
-   * Set the location of the GIS source to parse, see {@link #getInputSource()}
-   *
-   * @param inputSource to use
-   */
-  public void setInputSource(String inputSource) {
-    this.inputSource = inputSource;
-  }
-
-  /**
-   * The coordinate reference system of the source, to project from when it differs from the destination one
-   *
-   * @return source coordinate reference system
-   */
-  public CoordinateReferenceSystem getSourceCrs() {
-    return sourceCrs;
-  }
-
-  /**
-   * Set the coordinate reference system of the source
-   *
-   * @param sourceCrs to use
-   */
-  public void setSourceCrs(CoordinateReferenceSystem sourceCrs) {
-    this.sourceCrs = sourceCrs;
-  }
-
-  /**
-   * get layer name
-   * @return zoneLayerName
-   */
-  public String getZoneLayerName() {
-    return zoneLayerName;
-  }
-
-  /**
-   * set layer name
-   * @param zoneLayerName to use
-   */
-  public void setZoneLayerName(String zoneLayerName) {
-    this.zoneLayerName = zoneLayerName;
-  }
-
-  /**
-   * The name of the field holding the zone id
-   *
-   * @return zone id field name
-   */
-  public String getZoneIdField() {
-    return zoneIdField;
-  }
-
-  /**
-   * Set the name of the field holding the zone id
-   *
-   * @param zoneIdField to use
-   */
-  public void setZoneIdField(String zoneIdField) {
-    this.zoneIdField = zoneIdField;
-  }
-
 
   /**
    * Set a filter on the parsing of zones gis layer
    *
    * @param gisFilter to apply
    */
+  @NoSettingsKey(reason = "a GeoTools filter, made in code, which a settings file cannot hold")
   public void setGisFilter(Filter gisFilter) {
     this.gisFilter = gisFilter;
   }
@@ -159,30 +101,12 @@ public class GeometryZoningReaderSettings implements ConverterReaderSettings {
   }
 
   /**
-   * Indicates how we map the ids when reading (to planit internal ids, XML ids, or external ids)
-   *
-   * @return idMapper
-   */
-  public IdMapperType getIdMapperType() {
-    return idMapper;
-  }
-
-  /**
-   * Indicates how we map the ids when reading (to planit internal ids, XML ids, or external ids)
-   *
-   * @param idMapper to apply
-   */
-  public void setIdMapperType(IdMapperType idMapper) {
-    this.idMapper = idMapper;
-  }
-
-  /**
    * {@inheritDoc}
    */
   @Override
   public void reset() {
-    inputSource = null;
-    sourceCrs = null;
+    super.reset();
+    this.gisFilter = null;
   }
 
   /**
@@ -191,15 +115,8 @@ public class GeometryZoningReaderSettings implements ConverterReaderSettings {
   @Override
   public void logSettings(int level) {
     LOGGER.info(LoggingUtils.settingsHeader("Geometry Zoning Reader Settings"));
-    LOGGER.info(LoggingUtils.settingsValue("Input source", getInputSource(), level));
-    LOGGER.info(LoggingUtils.settingsValue(
-        "Input source CRS",
-        getSourceCrs() == null ? "not set" : getSourceCrs().getName(),
-        level));
-    LOGGER.info(LoggingUtils.settingsValue("Layer name", getZoneLayerName(), level));
-    LOGGER.info(LoggingUtils.settingsValue("Layer zone id field name", getZoneIdField(), level));
+    super.logSettings(level);
     LOGGER.info(LoggingUtils.settingsValue("GIS zone filter", getGisFilter(), level));
-    LOGGER.info(LoggingUtils.settingsValue("Id mapping", getIdMapperType(), level));
   }
 
 }

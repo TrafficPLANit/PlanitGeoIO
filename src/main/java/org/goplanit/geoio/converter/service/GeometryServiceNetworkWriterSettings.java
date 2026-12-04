@@ -1,9 +1,18 @@
 package org.goplanit.geoio.converter.service;
 
 import org.goplanit.converter.ConverterWriterSettings;
-import org.goplanit.geoio.util.GeoIoWriterSettings;
+import org.goplanit.geoio.util.GeoIoLayeredWriterSettings;
+import org.goplanit.geoio.util.GeoIoWriterSettingsSchema;
+import org.goplanit.utils.exceptions.ProblemsRunTimeException;
 import org.goplanit.utils.misc.LoggingUtils;
+import org.goplanit.utils.settings.SettingsSource;
+import org.goplanit.utils.settings.SettingsYamlLoader;
+import org.goplanit.utils.settings.annotations.SettingsKeyLevel;
+import org.goplanit.utils.settings.annotations.SettingsRead;
+import org.goplanit.utils.settings.annotations.SettingsWrite;
+import org.goplanit.utils.settings.annotations.SettingsSection;
 
+import java.util.List;
 import java.util.logging.Logger;
 
 /**
@@ -12,7 +21,10 @@ import java.util.logging.Logger;
  * @author markr
  *
  */
-public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings implements ConverterWriterSettings {
+@SettingsSection(key = "serviceNetwork", level = SettingsKeyLevel.STANDARD,
+    description = "The settings of writing the service network")
+public class GeometryServiceNetworkWriterSettings extends GeoIoLayeredWriterSettings
+    implements ConverterWriterSettings {
 
   /** logger to use */
   private static final Logger LOGGER = Logger.getLogger(GeometryServiceNetworkWriterSettings.class.getCanonicalName());
@@ -35,9 +47,6 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
   /** flag indicating whether to persist service nodes or not */
   private boolean persistServiceNodes = DEFAULT_PERSIST_SERVICE_NODES;
 
-  /** each layer gets a prefix prepended to the file name,e.g., #layer_prefix_#id_#filename */
-  private String layerPrefix = DEFAULT_LAYER_PREFIX;
-
   /** default links file name to use (without extension)*/
   public static final String DEFAULT_SERVICE_LEGS_FILE_NAME = "planit_service_legs";
 
@@ -47,18 +56,36 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
   /** default nodes file name to use (without extension) */
   public static final String DEFAULT_SERVICE_NODES_FILE_NAME = "planit_service_nodes";
 
-  /** default prefix each layer prepends to its file names */
-  public static final String DEFAULT_LAYER_PREFIX = "layer";
-
   /** default persist links flag value */
-  public static boolean DEFAULT_PERSIST_SERVICE_LEGS = true;
+  public static final boolean DEFAULT_PERSIST_SERVICE_LEGS = true;
 
   /** default persist link segments flag value */
-  public static boolean DEFAULT_PERSIST_SERVICE_LEGSEGMENTS = true;
+  public static final boolean DEFAULT_PERSIST_SERVICE_LEGSEGMENTS = true;
 
 
   /** default persist nodes flag value */
-  public static boolean DEFAULT_PERSIST_SERVICE_NODES = true;
+  public static final boolean DEFAULT_PERSIST_SERVICE_NODES = true;
+
+  /**
+   * Service network writer settings made from settings files, such as
+   * <pre>
+   * planitGeoIoWriterSettings: 1
+   * outputDirectory: out
+   * serviceNetwork:
+   *   persistServiceNodes: false
+   * </pre>
+   * <p>
+   * The sources apply in order, a later one winning for a replacing key.
+   * </p>
+   *
+   * @param sources in the order they apply
+   * @return the settings
+   * @throws ProblemsRunTimeException holding every problem found in the sources
+   */
+  public static GeometryServiceNetworkWriterSettings createFromYaml(List<SettingsSource> sources) {
+    return new SettingsYamlLoader(GeoIoWriterSettingsSchema.SCHEMA, sources)
+        .create(GeometryServiceNetworkWriterSettings.class);
+  }
 
   /**
    * Default constructor
@@ -91,6 +118,7 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @return the service legs file name (without extension)
    */
+  @SettingsRead(key = "serviceLegsFileName")
   public String getServiceLegsFileName() {
     return serviceLegsFileName;
   }
@@ -100,6 +128,8 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @param serviceLegsFileName the file name to set (without extension)
    */
+  @SettingsWrite(key = "serviceLegsFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the service legs, without its extension")
   public void setServiceLegsFileName(String serviceLegsFileName) {
     this.serviceLegsFileName = serviceLegsFileName;
   }
@@ -109,6 +139,7 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @return the service leg segments file name (without extension)
    */
+  @SettingsRead(key = "serviceLegSegmentsFileName")
   public String getServiceLegSegmentsFileName() {
     return serviceLegSegmentsFileName;
   }
@@ -118,6 +149,8 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @param serviceLegSegmentsFileName the file name to set (without extension)
    */
+  @SettingsWrite(key = "serviceLegSegmentsFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the service leg segments, without its extension")
   public void setServiceLegSegmentsFileName(String serviceLegSegmentsFileName) {
     this.serviceLegSegmentsFileName = serviceLegSegmentsFileName;
   }
@@ -127,6 +160,7 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @return the service nodes file name (without extension)
    */
+  @SettingsRead(key = "serviceNodesFileName")
   public String getServiceNodesFileName() {
     return serviceNodesFileName;
   }
@@ -136,6 +170,8 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @param serviceNodesFileName the file name to set (without extension)
    */
+  @SettingsWrite(key = "serviceNodesFileName", level = SettingsKeyLevel.UNCOMMON,
+      description = "The name of the file of the service nodes, without its extension")
   public void setServiceNodesFileName(String serviceNodesFileName) {
     this.serviceNodesFileName = serviceNodesFileName;
   }
@@ -145,6 +181,8 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @param persistServiceLegs true to persist service legs, false otherwise
    */
+  @SettingsWrite(key = "persistServiceLegs", level = SettingsKeyLevel.STANDARD,
+      description = "Write the service legs")
   public void setPersistServiceLegs(boolean persistServiceLegs) {
     this.persistServiceLegs = persistServiceLegs;
   }
@@ -154,6 +192,7 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @return true if service legs are set to be persisted, false otherwise
    */
+  @SettingsRead(key = "persistServiceLegs")
   public boolean isPersistServiceLegs() {
     return persistServiceLegs;
   }
@@ -163,6 +202,8 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @param persistServiceLegSegments true to persist service leg segments, false otherwise
    */
+  @SettingsWrite(key = "persistServiceLegSegments", level = SettingsKeyLevel.STANDARD,
+      description = "Write the service leg segments")
   public void setPersistServiceLegSegments(boolean persistServiceLegSegments) {
     this.persistServiceLegSegments = persistServiceLegSegments;
   }
@@ -172,6 +213,7 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @return true if service leg segments are set to be persisted, false otherwise
    */
+  @SettingsRead(key = "persistServiceLegSegments")
   public boolean isPersistServiceLegSegments() {
     return persistServiceLegSegments;
   }
@@ -181,6 +223,7 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @return true if service nodes are set to be persisted, false otherwise
    */
+  @SettingsRead(key = "persistServiceNodes")
   public boolean isPersistServiceNodes() {
     return persistServiceNodes;
   }
@@ -190,6 +233,8 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
    *
    * @param persistServiceNodes true to persist service nodes, false otherwise
    */
+  @SettingsWrite(key = "persistServiceNodes", level = SettingsKeyLevel.STANDARD,
+      description = "Write the service nodes")
   public void setPersistServiceNodes(boolean persistServiceNodes) {
     this.persistServiceNodes = persistServiceNodes;
   }
@@ -204,31 +249,22 @@ public class GeometryServiceNetworkWriterSettings extends GeoIoWriterSettings im
     LOGGER.info(LoggingUtils.settingsValue("Persist service nodes", isPersistServiceNodes(), level));
     LOGGER.info(LoggingUtils.settingsValue("Persist service legs", isPersistServiceLegs(), level));
     LOGGER.info(LoggingUtils.settingsValue("Persist service leg segments", isPersistServiceLegSegments(), level));
-  }  
+    LOGGER.info(LoggingUtils.settingsValue("Service nodes file name", getServiceNodesFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Service legs file name", getServiceLegsFileName(), level));
+    LOGGER.info(LoggingUtils.settingsValue("Service leg segments file name", getServiceLegSegmentsFileName(), level));
+  }
 
   /**
    * Reset content
    */
   public void reset() {
     super.reset();
-  }
-
-  /**
-   * The prefix each layer prepends to its file names, as in prefix_layer id_file name
-   *
-   * @return layer prefix
-   */
-  public String getLayerPrefix() {
-    return layerPrefix;
-  }
-
-  /**
-   * Set the prefix each layer prepends to its file names
-   *
-   * @param layerPrefix to use
-   */
-  public void setLayerPrefix(String layerPrefix) {
-    this.layerPrefix = layerPrefix;
+    this.serviceLegsFileName = DEFAULT_SERVICE_LEGS_FILE_NAME;
+    this.serviceLegSegmentsFileName = DEFAULT_SERVICE_LEGSEGMENTS_FILE_NAME;
+    this.serviceNodesFileName = DEFAULT_SERVICE_NODES_FILE_NAME;
+    this.persistServiceLegs = DEFAULT_PERSIST_SERVICE_LEGS;
+    this.persistServiceLegSegments = DEFAULT_PERSIST_SERVICE_LEGSEGMENTS;
+    this.persistServiceNodes = DEFAULT_PERSIST_SERVICE_NODES;
   }
 
 }

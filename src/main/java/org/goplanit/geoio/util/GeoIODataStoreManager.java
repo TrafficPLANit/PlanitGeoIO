@@ -43,70 +43,82 @@ public final class GeoIODataStoreManager {
   }
 
   /**
-   * Create a datastore for the given file location
+   * Open a data store for a file of a format, to write it or to read it. To write, a missing shape file is created and
+   * a GeoPackage is made anew, any existing one removed first, so nothing is added to an earlier file. To read, the
+   * file is opened as it is, a GeoPackage read only, and a missing file gives no data store
+   * <p>
+   * NOTE: relies on PLANitUtils - only certain formats are in the build of PLANitUtils. If it is not in that build but
+   * it is in the build of PLANitGeoIO null will still be returned! --> solution add to PLANitUtils
+   * </p>
+   *
+   * @param format of the file
+   * @param file to open, an absolute path or one relative to the working folder
+   * @param toWrite true to write the file, false to read it
+   * @return the data store, null when none can be found or made for the file
+   * @throws IOException when an existing GeoPackage to write cannot be removed, or the file cannot be opened
+   */
+  protected static DataStore openDataStore(GeoIoFormat format, Path file, boolean toWrite) throws IOException {
+    // obtain full local path in case only relative path is provided
+    var fullPath = UrlUtils.asLocalPath(UrlUtils.createFromLocalAbsoluteOrRelativePath(file)).toAbsolutePath();
+    if (format == GeoIoFormat.SHAPE) {
+      // shape = file-based using a factory
+      return toWrite ? PlanitGeoDataStoreUtils.findOrCreateFileDataStore(fullPath.toString())
+          : PlanitGeoDataStoreUtils.findFileDataStore(fullPath.toString());
+    }
+    if (format == GeoIoFormat.GEOPACKAGE) {
+      // geopackage is database-based type that requires a different setup to get the datastore, see
+      // https://github.com/TrafficPLANit/PlanitGeoIO/issues/9
+      if (toWrite) {
+        Files.deleteIfExists(fullPath);
+        return PlanitGeoDataStoreUtils.createFileDataBaseDataStore(fullPath.toString(), Pair.of("dbtype", "geopkg"));
+      }
+      return PlanitGeoDataStoreUtils.findFileDataBaseDataStoreWithParams(
+          fullPath.toString(), Pair.of("dbtype", "geopkg"), Pair.of("read_only", Boolean.TRUE));
+    }
+    return null;
+  }
+
+  /**
+   * Create a datastore to write the given file to, an existing GeoPackage made anew
    *
    * @param format to create data store for
    * @param outputFileNameWithPath to use
    * @return data store created, null if not possible
    */
-  protected static DataStore createDataStore(GeoIoFormat format, Path outputFileNameWithPath){
-    DataStore dataStore = null;
+  protected static DataStore createDataStoreToWrite(GeoIoFormat format, Path outputFileNameWithPath){
     try {
-      // obtain full local path in case only relative path is provided
-      var fullPath =
-          UrlUtils.asLocalPath(
-              UrlUtils.createFromLocalAbsoluteOrRelativePath(outputFileNameWithPath)).toAbsolutePath();
-      // shape = file-based using a factory
-      if(format == GeoIoFormat.SHAPE){
-
-        // NOTE: relies on PLANitUtils - only certain formats are in the build of PLANitUtils. If it is not in that
-        // build but it is in the build of PLANitGeoIO null will still be returned! --> solution add to PLANitUtils
-        dataStore = PlanitGeoDataStoreUtils.findOrCreateFileDataStore(fullPath.toString());
-      }
-      // geopackage is database-based type that requires a different setup to get the datastore
-      else if(format == GeoIoFormat.GEOPACKAGE){
-        // issue https://github.com/TrafficPLANit/PlanitGeoIO/issues/9
-
-        // remove geopackage if it already exists, then recreate it from scratch (avoid we're adding more to existing)
-        Files.deleteIfExists(outputFileNameWithPath.toAbsolutePath());
-
-        // NOTE: relies on PLANitUtils - only certain formats are in the build of PLANitUtils. If it is not in that
-        // build but it is in the build of PLANitGeoIO null will still be returned! --> solution add to PLANitUtils
-        dataStore = PlanitGeoDataStoreUtils.createFileDataBaseDataStore(
-                // location             dbtype for GPKG
-            fullPath.toString(), Pair.of("dbtype", "geopkg"));
-      }
+      return openDataStore(format, outputFileNameWithPath, true);
     }catch (Exception e){
       LOGGER.severe("Cause: "+ (e.getMessage()));
+      return null;
     }
-    return dataStore;
   }
 
   /**
-   * Collect the registered datastore of the given output file, if not available null is returned.
+   * Collect the registered datastore a writer writes the given output file with, if not available null is returned.
    *
    * @param outputFileNameWithPath the output file path the datastore persists to
    * @return the datastore, null when none is registered
    */
-  public static DataStore getDataStore(Path outputFileNameWithPath){
+  public static DataStore getDataStoreToWrite(Path outputFileNameWithPath){
     return dataStoreMap.get(createDataStoreKey(outputFileNameWithPath));
   }
 
   /**
-   * Collect the registered datastore of the given output file, and create and register it when not yet available.
-   * We track datastores here to avoid the overhead of recreating them.
+   * Collect the registered datastore a writer writes the given output file with, and create and register it when not
+   * yet available. We track datastores here to avoid the overhead of recreating them.
    *
    * @param format to use
    * @param outputFileNameWithPath the output file path to persist to
    * @return the datastore
    */
-  public static DataStore findOrCreateDataStore(GeoIoFormat format, Path outputFileNameWithPath){
-    var dataStore = getDataStore(outputFileNameWithPath);
+  public static DataStore findOrCreateDataStoreToWrite(GeoIoFormat format, Path outputFileNameWithPath){
+    var dataStore = getDataStoreToWrite(outputFileNameWithPath);
     if(dataStore != null){
       return dataStore;
     }
 
-    dataStore = createDataStore(format, outputFileNameWithPath);
+    dataStore = createDataStoreToWrite(format, outputFileNameWithPath);
     if(dataStore == null){
       throw new PlanItRunTimeException("Unable to create new datastore for file: %s", outputFileNameWithPath);
     }

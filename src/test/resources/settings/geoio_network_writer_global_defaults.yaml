@@ -1,0 +1,50 @@
+# The kind of these settings and the version of their keys
+planitGeoIoWriterSettings: 1
+# --- standard ---
+# The country written for, by its full English name, such as Australia, whose projected coordinate reference system is
+# written in when destinationCrs is not given
+country: global
+# The coordinate reference system to write in, by its code, such as EPSG:28356; when not given, that of the country,
+# else that of the data read
+# destinationCrs:
+# The folder to write to, relative to this settings file
+# outputDirectory:
+# The format of the files written
+# Values: SHAPE, GEOPACKAGE
+format: GEOPACKAGE
+network:
+  # The settings of writing the network
+  # --- standard ---
+  # Write the movements through the spatial intersections
+  persistIntersectionMovements: true
+  # Write the intersection nodes
+  persistIntersectionNodes: true
+  # Write the approach and internal link segments of the intersections
+  persistIntersectionSegments: true
+  # Write the link segments
+  persistLinkSegments: true
+  # Write the links
+  persistLinks: true
+  # Write the nodes
+  persistNodes: true
+  # --- uncommon ---
+  # Give each movement written the line through the internal link segments it passes
+  intersectionMovementGeometryThroughInternalSegments: true
+  # The name of the file of the intersection movements, without its extension
+  intersectionMovementsFileName: planit_intersection_movements
+  # The name of the file of the intersection nodes, without its extension
+  intersectionNodesFileName: planit_intersection_nodes
+  # The name of the file of the intersection link segments, without its extension
+  intersectionSegmentsFileName: planit_intersection_segments
+  # The name of the file of the link segments, without its extension
+  linkSegmentsFileName: planit_linksegments
+  # The name of the file of the links, without its extension
+  linksFileName: planit_links
+  # The name of the file of the nodes, without its extension
+  nodesFileName: planit_nodes
+  # Also write the conjugate network, the names of its files starting with conjugate_
+  persistConjugateNetwork: false
+  # --- rare ---
+  # The start of the names of each layer's files, followed by the layer's id and the file name, such as
+  # layer_1_planit_links
+  layerPrefix: layer

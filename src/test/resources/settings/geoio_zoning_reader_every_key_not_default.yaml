@@ -1,0 +1,18 @@
+# The kind of these settings and the version of their keys
+planitGeoIoReaderSettings: 1
+# --- standard ---
+# The shape file or GeoPackage to read, as a path relative to this settings file or a URL
+inputSource: https://example.org/zones/sa2.shp
+zoning:
+  # The settings of reading the zoning
+  # --- standard ---
+  # The coordinate reference system of the zones read, by its code, such as EPSG:4283
+  sourceCrs: EPSG:4283
+  # The field of the zone layer holding the id of each zone
+  zoneIdField: SA2_CODE
+  # The layer holding the zones: a GeoPackage table, or a shape file's name without its extension
+  zoneLayerName: sa2
+  # --- uncommon ---
+  # Which id of each zone the zone id field gives; ID is not allowed
+  # Values: XML, ID, EXTERNAL_ID
+  idMapperType: XML
