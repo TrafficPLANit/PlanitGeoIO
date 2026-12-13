@@ -1,5 +1,6 @@
 package org.goplanit.geoio.util;
 
+import org.goplanit.utils.geo.PlanitGeoDataStoreUtils;
 import org.goplanit.utils.misc.FileUtils;
 
 import java.nio.file.Path;
@@ -11,9 +12,9 @@ import java.util.Arrays;
 public enum GeoIoFormat {
 
   /** shape file format, one file per table */
-  SHAPE (".shp"),
+  SHAPE (PlanitGeoDataStoreUtils.SHAPE_FILE_EXTENSION),
   /** GeoPackage format */
-  GEOPACKAGE(".gpkg");
+  GEOPACKAGE(PlanitGeoDataStoreUtils.GEOPACKAGE_EXTENSION);
 
   /** file extension of the format, with its dot */
   private final String extension;

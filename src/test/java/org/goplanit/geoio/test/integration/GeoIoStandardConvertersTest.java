@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.logging.Logger;
 
+import org.goplanit.geoio.util.GeoIoAssertionUtils;
 import static org.goplanit.geoio.util.NetworkOutputAssertionUtils.assertIntersectionNodeAndSegmentRowCounts;
 import static org.goplanit.geoio.util.NetworkOutputAssertionUtils.assertNodeLinkAndLinkSegmentRowCounts;
 import static org.goplanit.geoio.util.NetworkOutputAssertionUtils.assertPersistedNodeLinkAndLinkSegmentRowCounts;
@@ -83,6 +84,11 @@ public class GeoIoStandardConvertersTest {
       Path.of(PROJECT_PATH, "outputs","sydney").toString();
   private static final String GRID10x10_OUTPUT_PATH =
       Path.of(PROJECT_PATH, "outputs","grid10x10").toString();
+  private static final String GRID10x10_REFERENCE_PATH =
+      Path.of(PROJECT_PATH, "reference", "grid10x10", "network").toString();
+
+  /** absolute coordinate tolerance when comparing GIS files with their reference */
+  private static final double GIS_COORDINATE_TOLERANCE = 1e-6;
 
 /**
  * Test reading a PLANit zoning in native format and then writing results in Shape file form
@@ -205,6 +211,8 @@ public class GeoIoStandardConvertersTest {
           Path.of(GRID10x10_OUTPUT_PATH),
           "",
           GeoIoFormat.GEOPACKAGE);
+      GeoIoAssertionUtils.assertGeometryFilesSimilar(
+          GRID10x10_OUTPUT_PATH, GRID10x10_REFERENCE_PATH, GIS_COORDINATE_TOLERANCE);
 
     } catch (Exception e) {
       LOGGER.severe(e.getMessage());
