@@ -10,6 +10,12 @@ import org.geotools.api.referencing.crs.CoordinateReferenceSystem;
  */
 public class GeometryZoningWriterFactory {
 
+  /**
+   * Default constructor
+   */
+  public GeometryZoningWriterFactory() {
+  }
+
   /** Create a default geometryZoningWriter which can persist a PLANit zoning in GIS based format(s) such as shape file.
    * It is expected the user configures the output location and other settings afterward
    *

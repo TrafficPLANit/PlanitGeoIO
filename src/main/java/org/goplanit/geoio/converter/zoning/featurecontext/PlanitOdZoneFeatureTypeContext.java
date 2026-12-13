@@ -10,6 +10,7 @@ import java.util.function.Function;
 /**
  * Track contextual relevant information for PLANit OD zones that are persisted
  *
+ * @param <T> type of geometry
  * @author markr
  */
 public class PlanitOdZoneFeatureTypeContext<T extends Geometry> extends PlanitZoneFeatureTypeContext<OdZone, T> {

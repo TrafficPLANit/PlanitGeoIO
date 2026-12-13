@@ -4,6 +4,7 @@ import org.goplanit.converter.network.NetworkConverterFactory;
 import org.goplanit.geoio.converter.network.GeometryNetworkWriter;
 import org.goplanit.geoio.converter.network.GeometryNetworkWriterFactory;
 import org.goplanit.geoio.converter.network.GeometryNetworkWriterSettings;
+import org.goplanit.geoio.util.GeoIoAssertionUtils;
 import org.goplanit.geoio.util.GeoIoFormat;
 import org.goplanit.io.converter.network.PlanitNetworkReader;
 import org.goplanit.io.converter.network.PlanitNetworkReaderFactory;
@@ -40,6 +41,11 @@ public class GeoIoConjugateNetworkConverterTest {
 
   private static final String SIOUX_FALLS_INPUT_PATH = Path.of(PROJECT_PATH, "input", "siouxfalls").toString();
   private static final String SIOUX_FALLS_OUTPUT_PATH = Path.of(PROJECT_PATH, "outputs","siouxfalls").toString();
+  private static final String SIOUX_FALLS_REFERENCE_PATH =
+      Path.of(PROJECT_PATH, "reference", "siouxfalls", "conjugate_network").toString();
+
+  /** absolute coordinate tolerance when comparing GIS files with their reference */
+  private static final double GIS_COORDINATE_TOLERANCE = 1e-6;
 
   /**
    * Create the logger, once
@@ -96,6 +102,8 @@ public class GeoIoConjugateNetworkConverterTest {
           Path.of(SIOUX_FALLS_OUTPUT_PATH),
           GeometryNetworkWriterSettings.DEFAULT_CONJUGATE_PREFIX,
           GeoIoFormat.SHAPE);
+      GeoIoAssertionUtils.assertGeometryFilesSimilar(
+          SIOUX_FALLS_OUTPUT_PATH, SIOUX_FALLS_REFERENCE_PATH, GIS_COORDINATE_TOLERANCE);
 
     } catch (Exception e) {
       LOGGER.severe(e.getMessage());

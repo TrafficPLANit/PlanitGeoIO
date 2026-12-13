@@ -5,7 +5,16 @@ import org.geotools.api.data.DataStore;
 import java.io.IOException;
 import java.util.logging.Logger;
 
+/**
+ * Utilities for GeoTools data stores
+ */
 public class DataStoreUtils {
+
+  /**
+   * Default constructor
+   */
+  public DataStoreUtils() {
+  }
 
   /** logger to use */
   private static final Logger LOGGER = Logger.getLogger(DataStoreUtils.class.getCanonicalName());

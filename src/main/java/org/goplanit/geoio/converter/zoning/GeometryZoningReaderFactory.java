@@ -14,6 +14,12 @@ import org.goplanit.zoning.Zoning;
  */
 public class GeometryZoningReaderFactory {
 
+  /**
+   * Default constructor
+   */
+  public GeometryZoningReaderFactory() {
+  }
+
   /** Create a GeometryZoningReader
    *
    * @param inputFile to use

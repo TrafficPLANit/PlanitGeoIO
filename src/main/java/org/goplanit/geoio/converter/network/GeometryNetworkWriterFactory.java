@@ -8,6 +8,12 @@ import org.goplanit.utils.locale.CountryNames;
  *
  */
 public class GeometryNetworkWriterFactory {
+
+  /**
+   * Default constructor
+   */
+  public GeometryNetworkWriterFactory() {
+  }
   
   /** Create a GeometryNetworkWriter which persists PLANit networks in common GIS formats in current working directory
    * 

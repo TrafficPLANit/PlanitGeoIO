@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
  * Writer to persist a PLANit network to disk in a geometry centric format such as Shape files. Id mapping default is
  * set to XML ids by default
  * 
+ * @param <T> type of PLANit entity to write
  * @author markr
  *
  */
