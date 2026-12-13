@@ -12,6 +12,12 @@ import java.util.function.Function;
 public class ModeShortNameConverter {
 
   /**
+   * Default constructor
+   */
+  public ModeShortNameConverter() {
+  }
+
+  /**
    * As short name with 5 characters or less. For custom modes, use mode name if less than 5 characters, or otherwise
    * the id (which we support up to 4 characters, yielding 'm' followed by the id).
    *

@@ -11,6 +11,12 @@ import org.goplanit.utils.locale.CountryNames;
  *
  */
 public class GeometryIntermodalWriterFactory {
+
+  /**
+   * Default constructor
+   */
+  public GeometryIntermodalWriterFactory() {
+  }
   
   /** Default factory method. Create a GeometryIntermodalWriter which can persist a PLANit network and zoning in
    *  a GIS format. We assume the user sets the output directory (default now current working dir) and

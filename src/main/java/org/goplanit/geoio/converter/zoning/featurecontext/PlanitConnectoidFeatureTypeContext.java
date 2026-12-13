@@ -19,12 +19,17 @@ import java.util.stream.Collectors;
 /**
  * Track contextual relevant information for PLANit connectoids that are persisted
  *
+ * @param <C> type of connectoid
  * @author markr
  */
 public class PlanitConnectoidFeatureTypeContext<C extends Connectoid> extends PlanitEntityFeatureTypeContext<C> {
 
-  /* takes an access zone and its access modes and convert it to a string of comma separated 'zone:mode'
-    entries for persistence */
+  /**
+   * Takes the access modes and converts them to a string of comma separated mode ids for persistence
+   *
+   * @param networkIdMapper to use for the mode ids
+   * @return function converting access modes to a string
+   */
   protected static Function<Collection<Mode>, String> accessModesToStringConversionFunc(
       final NetworkIdMapper networkIdMapper){
     return (accessModes) -> accessModes.stream().map(
@@ -56,6 +61,7 @@ public class PlanitConnectoidFeatureTypeContext<C extends Connectoid> extends Pl
    * Based on provided zone id mapper construct access zone modes in comma separate list
    *
    * @param zoneIdMapper to use
+   * @param modeStrMapper to convert the access modes to a string
    * @return string of 'zone:[type:(mode1,mode2,...),..]'
    * @param <Z> type of zone
    */

@@ -50,6 +50,12 @@ import java.util.stream.Collectors;
  */
 public final class GeoIoFeatureTypeBuilder {
 
+  /**
+   * Default constructor
+   */
+  public GeoIoFeatureTypeBuilder() {
+  }
+
   /** the logger to use */
   private static final Logger LOGGER = Logger.getLogger(GeoIoFeatureTypeBuilder.class.getCanonicalName());
 

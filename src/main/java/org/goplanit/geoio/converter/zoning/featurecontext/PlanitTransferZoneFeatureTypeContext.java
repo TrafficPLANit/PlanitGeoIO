@@ -10,6 +10,7 @@ import java.util.function.Function;
 /**
  * Track contextual relevant information for PLANit Transfer zones that are persisted
  *
+ * @param <T> type of geometry
  * @author markr
  */
 public class PlanitTransferZoneFeatureTypeContext<T extends Geometry>

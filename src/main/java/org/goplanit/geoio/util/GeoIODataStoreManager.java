@@ -23,6 +23,12 @@ import java.util.logging.Logger;
  */
 public final class GeoIODataStoreManager {
 
+  /**
+   * Default constructor
+   */
+  public GeoIODataStoreManager() {
+  }
+
   /** Logger to use */
   private static final Logger LOGGER = Logger.getLogger(GeoIODataStoreManager.class.getCanonicalName());
 

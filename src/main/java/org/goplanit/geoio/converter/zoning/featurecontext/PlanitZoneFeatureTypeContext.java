@@ -15,6 +15,8 @@ import java.util.function.Function;
 /**
  * Track contextual relevant information for PLANit zones that are persisted
  *
+ * @param <Z> type of zone
+ * @param <T> type of geometry
  * @author markr
  */
 public class PlanitZoneFeatureTypeContext<Z extends Zone, T extends Geometry>
